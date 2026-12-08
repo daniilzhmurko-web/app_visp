@@ -2,6 +2,9 @@
 /* Процедурный генератор СИНТЕТИЧЕСКИХ снимков фиксации (вид СПЕРЕДИ сверху, как у камер ЦАФАП:
    камера стоит над проезжей частью и фиксирует встречный поток, поэтому в кадре — передняя
    часть автомобиля: капот, лобовое стекло, фары, решётка радиатора, бампер с номерным знаком).
+   Движение в кадре — правостороннее (как в РФ): так как камера смотрит на ВСТРЕЧНЫЙ поток,
+   правый край проезжей части с обочиной находится СЛЕВА в кадре, разделительная полоса и
+   противоположное направление (машины удаляются, красные фонари) — СПРАВА.
    Это не фотографии: сцена рисуется вектором по параметрам (кузов, цвет, освещение, погода, состояние номера).
    Для замены на реальные изображения достаточно положить файл и указать его в поле `file` записи фиксации. */
 const { RNG } = require('./prng');
@@ -183,16 +186,19 @@ function carSVG(o) {
   return s;
 }
 
-/* упрощённая машинка на дальнем плане (встречный поток — видны фары) */
-function farCarSVG(x, y, sc, color, body) {
+/* упрощённая машинка на дальнем плане.
+   rear = false — ТС едет НА встречу с камерой (видны фары);
+   rear = true  — ТС удаляется от камеры (видны задние фонари). */
+function farCarSVG(x, y, sc, color, body, rear) {
   const B = BODY[body] || BODY.sedan;
   const cw = 600 * B.w * sc, h = B.H * sc;
   const col = color, dark = shade(color, -.45);
+  const lamp = rear ? '#e03628' : '#f2f0e2';
   return `<g transform="translate(${f1(x)} ${f1(y)})"><ellipse cx="0" cy="3" rx="${f1(cw * .56)}" ry="${f1(10 * sc + 2)}" fill="#000" opacity=".33"/>` +
     `<rect x="${f1(-cw * .5)}" y="${f1(-h * .56)}" width="${f1(cw)}" height="${f1(h * .40)}" rx="${f1(8 * sc * 3)}" fill="${col}"/>` +
     `<path d="M ${f1(-cw * .4)} ${f1(-h * .56)} L ${f1(-cw * .3)} ${f1(-h * .95)} L ${f1(cw * .3)} ${f1(-h * .95)} L ${f1(cw * .4)} ${f1(-h * .56)} Z" fill="${shade(col, -.08)}"/>` +
-    `<path d="M ${f1(-cw * .32)} ${f1(-h * .6)} L ${f1(-cw * .26)} ${f1(-h * .9)} L ${f1(cw * .26)} ${f1(-h * .9)} L ${f1(cw * .32)} ${f1(-h * .6)} Z" fill="#0f1620"/>` +
-    `<rect x="${f1(-cw * .48)}" y="${f1(-h * .50)}" width="${f1(cw * .17)}" height="${f1(h * .1)}" fill="#f2f0e2" opacity=".95"/><rect x="${f1(cw * .31)}" y="${f1(-h * .50)}" width="${f1(cw * .17)}" height="${f1(h * .1)}" fill="#f2f0e2" opacity=".95"/>` +
+    `<path d="M ${f1(-cw * .32)} ${f1(-h * .6)} L ${f1(-cw * .26)} ${f1(-h * .9)} L ${f1(cw * .26)} ${f1(-h * .9)} L ${f1(cw * .32)} ${f1(-h * .6)} Z" fill="${rear ? '#141d27' : '#0f1620'}"/>` +
+    `<rect x="${f1(-cw * .48)}" y="${f1(-h * .50)}" width="${f1(cw * .17)}" height="${f1(h * .1)}" fill="${lamp}" opacity="${rear ? .92 : .95}"/><rect x="${f1(cw * .31)}" y="${f1(-h * .50)}" width="${f1(cw * .17)}" height="${f1(h * .1)}" fill="${lamp}" opacity="${rear ? .92 : .95}"/>` +
     `<rect x="${f1(-cw * .46)}" y="${f1(-h * .2)}" width="${f1(cw * .92)}" height="${f1(h * .06)}" fill="${dark}"/><rect x="${f1(-cw * .1)}" y="${f1(-h * .36)}" width="${f1(cw * .2)}" height="${f1(h * .07)}" fill="#e9e9e4"/>` +
     `<rect x="${f1(-cw * .44)}" y="${f1(-h * .16)}" width="${f1(cw * .12)}" height="${f1(h * .16)}" fill="#0d0d0d"/><rect x="${f1(cw * .32)}" y="${f1(-h * .16)}" width="${f1(cw * .12)}" height="${f1(h * .16)}" fill="#0d0d0d"/></g>`;
 }
@@ -266,61 +272,94 @@ function backdrop(o, rng, VPx, VPy, roadHalfAtBottom) {
   return s;
 }
 
+/* ───────── дорожная сцена ─────────
+   Раскладка кадра (камера ЦАФАП стоит над полосой ТС и смотрит на ВСТРЕЧНЫЙ поток):
+     • слева в кадре — правый край проезжей части: сплошная белая линия, обочина/газон;
+       так как автомобиль идёт НА встречу камере, его правая сторона — в левой части кадра,
+       то есть он придерживается ПРАВОГО края проезжей части → правостороннее движение (РФ);
+     • справа в кадре — остальные полосы того же направления, разделительная полоса (медиана)
+       и противоположное направление, где машины УХОДЯТ от камеры (красные фонари).
+   Полосы нумеруются от правого края проезжей части по ходу движения (ПДД РФ). */
 function roadScene(o, rng, g) {
-  const { VPx, VPy, yc, tC, laneWb, L, roadCx } = g;
+  const { VPx, VPy, laneWb, L2, L1, medW, xEdgeB, xMedB, xFarB } = g;
   const night = o.light === 'night';
   const asphalt = night ? '#14161a' : o.weather === 'snow' ? '#7e8187' : o.weather === 'rain' ? '#2c2f35' : '#43474e';
   const edge = o.weather === 'snow' ? '#e9edf2' : '#bdc2c8';
-  const xb = j => roadCx + (j - L / 2) * laneWb;                 // x на нижней границе кадра для разделителя j
+  const shC = o.road === 'highway' || o.road === 'bridge' ? (night ? '#3a382f' : '#8d887c')      // обочина — гравий/песок
+    : o.road === 'tunnel' ? (night ? '#3a3e44' : '#6f747b') : (night ? '#43423b' : '#8d897e');   // бордюр/тротуар
+  const medC = o.road === 'tunnel' ? (night ? '#4b5057' : '#83888f')                              // бетонный парапет
+    : (night ? '#1d3320' : '#4b6b3e');                                                            // газон разделительной полосы
   const xat = (xB, y) => VPx + (xB - VPx) * (y - VPy) / (H - VPy);
-  let s = '';
-  const left = xb(0) - laneWb * .55, right = xb(L) + laneWb * .55;
-  if (o.road === 'tunnel') {
-    s += `<polygon points="${f1(VPx - 90)},${VPy + 40} ${f1(VPx + 90)},${VPy + 40} ${f1(xat(right, H))},${H} ${f1(xat(left, H))},${H}" fill="${asphalt}"/>`;
-    s += `<polygon points="${f1(VPx - 90)},${VPy + 40} ${f1(VPx + 90)},${VPy + 40} ${W},${H} 0,${H}" fill="${asphalt}"/>`;
-  } else {
-    s += `<polygon points="${VPx},${VPy + 4} ${W + 400},${H} -400,${H}" fill="${asphalt}"/>`;
-    // тротуары / обочина
-    const shL = night ? '#2a2c31' : '#8a8d93', shR = shL;
-    s += `<polygon points="${VPx},${VPy + 4} ${f1(xb(0) - laneWb * .62)},${H} -400,${H}" fill="${o.road === 'highway' ? (night ? '#1a2a1a' : '#4f7a45') : shL}"/>`;
-    s += `<polygon points="${VPx},${VPy + 4} ${f1(xb(L) + laneWb * .62)},${H} ${W + 400},${H}" fill="${o.road === 'highway' ? (night ? '#1a2a1a' : '#4f7a45') : shR}"/>`;
-    // бордюр
-    s += `<line x1="${VPx}" y1="${VPy + 4}" x2="${f1(xb(0) - laneWb * .62)}" y2="${H}" stroke="${night ? '#303238' : '#c3c6cb'}" stroke-width="5"/><line x1="${VPx}" y1="${VPy + 4}" x2="${f1(xb(L) + laneWb * .62)}" y2="${H}" stroke="${night ? '#303238' : '#c3c6cb'}" stroke-width="5"/>`;
-  }
-  // боковые линии
-  s += `<polygon points="${f1(xat(xb(0) - 8, VPy + 6))},${VPy + 6} ${f1(xat(xb(0) + 8, VPy + 6))},${VPy + 6} ${f1(xb(0) + 10)},${H} ${f1(xb(0) - 10)},${H}" fill="${edge}" opacity="${night ? .55 : .85}"/>`;
-  s += `<polygon points="${f1(xat(xb(L) - 8, VPy + 6))},${VPy + 6} ${f1(xat(xb(L) + 8, VPy + 6))},${VPy + 6} ${f1(xb(L) + 10)},${H} ${f1(xb(L) - 10)},${H}" fill="${edge}" opacity="${night ? .55 : .85}"/>`;
-  // пунктир (в перспективе)
-  for (let j = 1; j < L; j++) {
+  const wedge = (x0, x1) => `M ${f1(VPx)} ${f1(VPy + 4)} L ${f1(x0)} ${H} L ${f1(x1)} ${H} Z`;
+  // сплошная линия разметки: xB — положение в нижней границе кадра
+  const solid = (xB, wB, wT, color, op) =>
+    `<polygon points="${f1(xat(xB - wT, VPy + 6))},${f1(VPy + 6)} ${f1(xat(xB + wT, VPy + 6))},${f1(VPy + 6)} ${f1(xB + wB)},${H} ${f1(xB - wB)},${H}" fill="${color}" opacity="${op}"/>`;
+  // пунктирная линия разметки
+  const dash = (xB, wd) => {
+    let out = '';
     for (let n = 0; n < 16; n++) {
       const u0 = 0.72 + n * 0.5, u1 = u0 + 0.25;
       const y0 = VPy + (H - VPy) / u0, y1 = VPy + (H - VPy) / u1;
       if (y0 > H + 20) continue;
-      const wd = 7;
-      s += `<polygon points="${f1(xat(xb(j) - wd, y1))},${f1(y1)} ${f1(xat(xb(j) + wd, y1))},${f1(y1)} ${f1(xat(xb(j) + wd, y0) + 0)},${f1(y0)} ${f1(xat(xb(j) - wd, y0))},${f1(y0)}" fill="#f2f2ee" opacity="${night ? .6 : .88}"/>`;
+      out += `<polygon points="${f1(xat(xB - wd, y1))},${f1(y1)} ${f1(xat(xB + wd, y1))},${f1(y1)} ${f1(xat(xB + wd, y0))},${f1(y0)} ${f1(xat(xB - wd, y0))},${f1(y0)}" fill="#f2f2ee" opacity="${night ? .74 : .88}"/>`;
     }
-  }
+    return out;
+  };
+  let s = '';
+  // 1. проезжая часть встречного направления (камера фиксирует поток, идущий на неё)
+  s += `<path d="${wedge(xEdgeB, xMedB)}" fill="${asphalt}"/>`;
+  // 2. противоположное направление — по ту сторону разделительной полосы
+  s += `<path d="${wedge(xMedB + medW, xFarB)}" fill="${asphalt}"/>`;
+  // 3. разделительная полоса (медиана) между направлениями
+  s += `<path d="${wedge(xMedB, xMedB + medW)}" fill="${medC}"/>`;
+  // 4. обочина/бордюр со стороны камеры — узкой полосой за правым краем проезжей части
+  const shW = laneWb * .5;
+  s += `<path d="${wedge(xEdgeB - shW, xEdgeB)}" fill="${shC}"/>`;
+  // бордюр/край проезжей части со стороны камеры
+  s += `<path d="M ${f1(VPx)} ${f1(VPy + 4)} L ${f1(xEdgeB)} ${H}" stroke="${night ? '#303238' : '#c3c6cb'}" stroke-width="6"/>`;
+  // сплошная линия у правого края проезжей части (главный признак правостороннего движения)
+  s += solid(xEdgeB, 9, 3, edge, night ? .82 : .9);
+  // разделительная полоса: двойная сплошная линия 1.3 на границе направлений
+  s += solid(xMedB - 7, 6, 2, edge, night ? .68 : .8);
+  s += solid(xMedB + 7, 6, 2, edge, night ? .68 : .8);
+  // правый край противоположной проезжей части
+  s += solid(xFarB, 9, 3, edge, night ? .72 : .85);
+  // границы полос встречного направления (пунктир)
+  for (let j = 1; j < L2; j++) s += dash(xEdgeB + j * laneWb, 7);
+  // границы полос противоположного направления (пунктир)
+  for (let j = 1; j < L1; j++) s += dash(xMedB + medW + j * laneWb, 7);
   // стрелки / текстура асфальта
   s += `<rect x="0" y="${VPy}" width="${W}" height="${H - VPy}" fill="url(#gRoadFade)"/>`;
   if (o.weather === 'rain') s += `<rect x="0" y="${VPy + 40}" width="${W}" height="${H - VPy - 40}" fill="url(#gWet)" opacity="${night ? .85 : .5}"/>`;
+  // отбойник/парапет разделительной полосы
+  const barrierX = xMedB + medW * .5;
+  if (o.road === 'tunnel') {
+    s += `<path d="M ${f1(VPx)} ${f1(VPy + 4)} L ${f1(barrierX)} ${H}" stroke="${night ? '#565c64' : '#9aa0a8'}" stroke-width="10"/>`;
+    s += `<path d="M ${f1(VPx)} ${f1(VPy + 4)} L ${f1(barrierX)} ${H}" stroke="${night ? '#767d86' : '#cdd2d8'}" stroke-width="3" opacity=".8"/>`;
+  } else {
+    s += `<path d="M ${f1(VPx)} ${f1(VPy + 4)} L ${f1(barrierX)} ${H}" stroke="${night ? '#3b3f46' : '#aeb3ba'}" stroke-width="7"/>`;
+    s += `<path d="M ${f1(VPx)} ${f1(VPy + 4)} L ${f1(barrierX)} ${H}" stroke="${night ? '#8d939c' : '#d9dde2'}" stroke-width="2.4" opacity=".75"/>`;
+  }
   // опоры освещения / ограждения
   if (o.road === 'highway' || o.road === 'bridge') {
-    for (const side of [0, L]) {
+    for (const side of [-1, 1]) {
+      const xbSide = side < 0 ? xEdgeB - laneWb * .75 : xFarB + laneWb * .55;
       for (let n = 0; n < 10; n++) {
-        const u = 0.8 + n * 0.46, y = VPy + (H - VPy) / u, x = xat(xb(side) + (side === 0 ? -laneWb * .75 : laneWb * .75), y);
+        const u = 0.8 + n * 0.46, y = VPy + (H - VPy) / u, x = xat(xbSide, y);
         const ph = 120 / u;
         if (x < -80 || x > W + 80 || y - ph > H) continue;   // за кадром
         s += `<rect x="${f1(x - 2.5 / u)}" y="${f1(y - ph)}" width="${f1(Math.max(1.2, 5 / u))}" height="${f1(ph)}" fill="${night ? '#20232a' : '#9aa0a8'}"/>`;
-        s += `<rect x="${f1(x - 22 / u * (side === 0 ? -1 : 1) - (side === 0 ? 0 : 0))}" y="${f1(y - ph - 2 / u)}" width="${f1(22 / u)}" height="${f1(Math.max(1.4, 4 / u))}" fill="${night ? '#ffe9a8' : '#c9ced4'}" opacity="${night ? .95 : .8}"/>`;
+        s += `<rect x="${f1(x - 22 / u * (side < 0 ? -1 : 1))}" y="${f1(y - ph - 2 / u)}" width="${f1(22 / u)}" height="${f1(Math.max(1.4, 4 / u))}" fill="${night ? '#ffe9a8' : '#c9ced4'}" opacity="${night ? .95 : .8}"/>`;
         if (night) s += `<ellipse cx="${f1(x)}" cy="${f1(y - ph)}" rx="${f1(42 / u)}" ry="${f1(26 / u)}" fill="url(#gGlow)" opacity=".5"/>`;
       }
     }
-    // отбойник
-    s += `<line x1="${VPx}" y1="${VPy + 6}" x2="${f1(xb(0) - laneWb * .75)}" y2="${H}" stroke="${night ? '#3b3f46' : '#aeb3ba'}" stroke-width="7"/><line x1="${VPx}" y1="${VPy + 6}" x2="${f1(xb(L) + laneWb * .75)}" y2="${H}" stroke="${night ? '#3b3f46' : '#aeb3ba'}" stroke-width="7"/>`;
+    // отбойник у правого края проезжей части
+    s += `<path d="M ${f1(VPx)} ${f1(VPy + 6)} L ${f1(xEdgeB - laneWb * .75)} ${H}" stroke="${night ? '#3b3f46' : '#aeb3ba'}" stroke-width="7"/>`;
   } else if (o.road === 'city') {
-    for (const side of [0, L]) {
+    for (const side of [-1, 1]) {
+      const xbSide = side < 0 ? xEdgeB - laneWb * .7 : xFarB + laneWb * .5;
       for (let n = 0; n < 8; n++) {
-        const u = 0.9 + n * 0.5, y = VPy + (H - VPy) / u, x = xat(xb(side) + (side === 0 ? -laneWb * .7 : laneWb * .7), y);
+        const u = 0.9 + n * 0.5, y = VPy + (H - VPy) / u, x = xat(xbSide, y);
         const ph = 150 / u;
         if (x < -80 || x > W + 80 || y - ph > H) continue;   // за кадром
         s += `<rect x="${f1(x - 2 / u)}" y="${f1(y - ph)}" width="${f1(Math.max(1.2, 4 / u))}" height="${f1(ph)}" fill="${night ? '#1d2027' : '#6c727b'}"/>`;
@@ -360,8 +399,8 @@ function renderSnapshot(fix, veh, colorHexByName) {
   const dist = sc.distance;                                  // 14..38 условных метров
   let s = 0.62 + 0.38 * (38 - dist) / 24;
   const VPx = 640 + rng.int(-60, 60), VPy = rng.int(110, 160);
-  const L = Math.max(2, Math.min(4, Math.max(fix.lane, 2)) + (rng.chance(.4) ? 1 : 0));
-  const lane = Math.min(fix.lane, L) - 1;
+  const L2 = Math.max(2, Math.min(4, Math.max(fix.lane, 2)) + (rng.chance(.4) ? 1 : 0));   // полосы встречной проезжей части
+  const lane = Math.min(fix.lane, L2) - 1;                   // индекс полосы ТС: 0 — крайняя правая (ПДД РФ)
   let yc = 560 + 118 * s;
   const Wc = 600 * B.w * s;
   const hMax = yc - 34;
@@ -370,12 +409,18 @@ function renderSnapshot(fix, veh, colorHexByName) {
   const laneWpx = Wc2 * 1.95;                                 // ширина полосы на глубине авто
   const tC = (yc - VPy) / (H - VPy);
   const laneWb = laneWpx / tC;
-  /* машина всегда в кадре: сначала выбираем её положение по горизонтали (слегка зависит от номера полосы),
-     затем вычисляем, где проходит ось дороги */
-  const xcar = Math.max(300, Math.min(980, 640 + (lane - (L - 1) / 2) * 110 + rng.int(-70, 70)));
-  const xbCenter = VPx + (xcar - VPx) / tC;                    // x центра полосы на нижней границе кадра
-  const roadCx = xbCenter - (lane + .5 - L / 2) * laneWb;
-  const g = { VPx, VPy, yc, tC, laneWb, L, roadCx };
+  /* Камера ЦАФАП стоит над полосой ТС и смотрит на ВСТРЕЧНЫЙ поток, поэтому ось кадра
+     проходит через центр полосы ТС: автомобиль стоит по центру кадра, а вся проезжая часть
+     смещена — правый край (с обочиной) уходит в левую часть кадра, разделительная полоса
+     и противоположное направление — в правую. Так читается правостороннее движение. */
+  const xEdgeB = VPx - (lane + .5) * laneWb;                 // правый край встречной проезжей части (низ кадра)
+  const medW = laneWb * .58;                                  // ширина разделительной полосы
+  const xMedB = xEdgeB + L2 * laneWb;                        // разделительная полоса (низ кадра)
+  const L1 = o.road === 'highway' ? 3 : 2;                   // полосы противоположного направления
+  const xFarB = xMedB + medW + L1 * laneWb;                  // правый край противоположной проезжей части
+  const xcar = VPx + rng.int(-70, 70) * .35;                 // ТС — в своей полосе, с небольшим смещением
+  const xat = (xB, y) => VPx + (xB - VPx) * (y - VPy) / (H - VPy);
+  const g = { VPx, VPy, yc, tC, laneWb, L2, L1, lane, medW, xEdgeB, xMedB, xFarB };
 
   // палитры
   const [skyT, skyB] = skyColors(o.light, o.weather);
@@ -405,14 +450,20 @@ function renderSnapshot(fix, veh, colorHexByName) {
   // сцена
   svg += `<g filter="url(#fSoft)"><g filter="url(#fBlur2)">${backdrop(o, rng, VPx, VPy, laneWb)}</g>`;
   svg += roadScene(o, rng, g);
-  // попутный транспорт на дальнем плане
+  // транспорт на дальнем плане: встречный поток (видны фары) — в полосах проезжей части
   const farCols = ['#b9bdc4', '#e4e5e8', '#20222a', '#7b808a', '#a31f24', '#1f3f7a'];
   for (let i = 0; i < rng.int(1, 3); i++) {
-    const fl = rng.int(0, L - 1);
+    const fl = rng.int(0, L2 - 1);                            // полоса встречного потока (0 — крайняя правая)
     if (fl === lane && rng.chance(.7)) continue;
     const fs = rng.float(.1, .2), fy = VPy + (H - VPy) * ((fs * 0.9 + .1) * .34);
-    const fx = VPx + (roadCx + (fl + .5 - L / 2) * laneWb - VPx) * ((fy - VPy) / (H - VPy));
+    const fx = xat(xEdgeB + (fl + .5) * laneWb, fy);         // полосы считаются от правого края проезжей части
     svg += farCarSVG(fx, fy, fs * (fy - VPy) / 160, rng.pick(farCols), rng.pick(['sedan', 'hatch', 'suv']));
+  }
+  // поток, удаляющийся от камеры, — по ту сторону разделительной полосы (красные фонари)
+  {
+    const fs = rng.float(.09, .16), fy = VPy + (H - VPy) * ((fs * 0.9 + .1) * .3);
+    const fx = xat(xMedB + medW + (rng.int(0, L1 - 1) + .5) * laneWb, fy);
+    svg += farCarSVG(fx, fy, fs * (fy - VPy) / 160, rng.pick(farCols), rng.pick(['sedan', 'hatch', 'suv']), true);
   }
   // главный автомобиль
   svg += `<g transform="translate(${f1(xcar)} ${f1(yc)}) scale(${f1(s)})">${carSVG(o)}</g>`;

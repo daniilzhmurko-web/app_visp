@@ -282,7 +282,75 @@ function s4_sendBatch(){
 
 function s4_exportRegistry(){
   s4_markQuest(4);
+  s4_showRegistryModal();
   toast('Реестр РТМ 0003.05-10 сформирован и передан в Почту России','success');
+}
+/* Партионный протокол РТМ 0003.05-10 — строки реестра (30 отправлений партии) */
+function s4_registryRows(){
+  return MAIL_DATA.slice(0,30).map((m,i)=>({
+    n:i+1,id:m.id,decId:m.decId,track:m.trackNum,
+    owner:m.owner.fam+' '+m.owner.im[0]+'.'+m.owner.ot[0]+'.',addr:m.owner.addr,
+    plate:m.plate,art:m.vt.code,fine:m.fine,uin:m.uin,
+    status:m.status==='pending'?'К отправке':m.status==='delivered'?'Доставлено':m.status==='returned'?'Возвращено':'Отправлено'
+  }));
+}
+/* Реестр РТМ — отдельное окно со списком отправлений партии */
+function s4_showRegistryModal(){
+  const rows=s4_registryRows();
+  const sum=rows.reduce((a,r)=>a+r.fine,0);
+  const el=document.getElementById('rtmModalContent');
+  if(!el)return;
+  el.innerHTML=`
+    <div style="display:flex;gap:9px;margin-bottom:11px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:140px;background:var(--primary-xs);border-radius:8px;padding:8px 10px;">
+        <div style="font-size:10px;color:var(--text2);">Партионный протокол</div>
+        <div class="mono" style="font-weight:700;font-size:12px;">РТМ 0003.05-10</div></div>
+      <div style="flex:1;min-width:120px;background:#F8FAFF;border-radius:8px;padding:8px 10px;">
+        <div style="font-size:10px;color:var(--text2);">Отправлений в партии</div>
+        <div style="font-weight:800;font-size:14px;">${rows.length}</div></div>
+      <div style="flex:1;min-width:140px;background:#F8FAFF;border-radius:8px;padding:8px 10px;">
+        <div style="font-size:10px;color:var(--text2);">Итого к оплате</div>
+        <div style="font-weight:800;font-size:14px;">${sum.toLocaleString('ru')} ₽</div></div>
+      <div style="flex:1;min-width:150px;background:#F8FAFF;border-radius:8px;padding:8px 10px;">
+        <div style="font-size:10px;color:var(--text2);">Договор</div>
+        <div class="mono" style="font-weight:700;font-size:11px;">ДОГ-2026-МВД-0042</div></div>
+    </div>
+    <div style="max-height:44vh;overflow:auto;border:1px solid var(--border2);border-radius:8px;">
+      <table class="data-table" style="font-size:10.5px;">
+        <thead><tr><th>№ п/п</th><th>Заказное письмо</th><th>Трек-номер</th><th>Адресат</th><th>Адрес</th><th>Г/Н</th><th>Статья</th><th>Штраф</th><th>Статус</th></tr></thead>
+        <tbody>
+          ${rows.map(r=>`<tr>
+            <td>${r.n}</td>
+            <td class="mono" style="font-size:10px;">${r.id}</td>
+            <td class="mono" style="font-size:10px;">${r.track}</td>
+            <td style="font-weight:600;">${r.owner}</td>
+            <td style="font-size:10px;max-width:170px;overflow:hidden;text-overflow:ellipsis;" title="${r.addr}">${r.addr}</td>
+            <td><span class="plate" style="font-size:9.5px;">${r.plate}</span></td>
+            <td class="mono" style="font-size:10px;">ст.${r.art}</td>
+            <td class="mono" style="font-weight:700;">${r.fine.toLocaleString('ru')} ₽</td>
+            <td><span class="sbadge ${r.status==='К отправке'?'sb-wait':r.status==='Доставлено'?'sb-delivered':'sb-sent'}" style="font-size:9px;">${r.status}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size:10.5px;color:var(--text3);margin-top:7px;">Реестр сформирован по форме РТМ 0003.05-10 (партионный протокол Почты России). Всего строк: ${rows.length}.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:11px;">
+      <button class="btn btn-s" onclick="closeModal('rtmModal')">Закрыть</button>
+      <button class="btn btn-p" onclick="s4_downloadRegistryCSV()"><i class="fas fa-download"></i> Выгрузить реестр (CSV)</button>
+    </div>`;
+  document.getElementById('rtmModal').style.display='flex';
+}
+/* Выгрузка реестра РТМ в CSV */
+function s4_downloadRegistryCSV(){
+  const rows=s4_registryRows();
+  const head=['№ п/п','Заказное письмо','Постановление','Трек-номер','Адресат','Адрес','Госномер','Статья КоАП','Штраф, руб','УИН','Статус'];
+  const csv='\uFEFF'+[head.join(';')].concat(rows.map(r=>[r.n,r.id,r.decId,r.track,r.owner,r.addr,r.plate,r.art,r.fine,r.uin,r.status].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';'))).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='Реестр_РТМ_0003.05-10.csv';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+  toast('Реестр РТМ выгружен в CSV','success');
 }
 
 function s4_resend(idx){

@@ -100,16 +100,19 @@ const SPA_QSTEPS={
 };
 const SPA_HINTS={
   1:[
+    {t:'Как войти в систему',txt:'<b>1.</b> Токен — вставьте целиком, если он выдан; нет токена — поле пустое.<br><b>2.</b> ФИО курсанта — любое, номер взвода — любой.<br><b>3.</b> Роль — «Оператор ЦАФАП», регион — «77 — г. Москва».<br><b>4.</b> Кнопка «Войти в систему» — и вы на дашборде этапа 1.<br><b>5.</b> Задание 1 подтверждается синей кнопкой «Далее →» справа внизу, в панели заданий.'},
     {t:'Что такое ЦАФАП?',txt:'Центр автоматизированной фиксации — подразделение ГИБДД МВД России, обрабатывающее данные с дорожных камер ФВФ.'},
     {t:'Жизненный цикл',txt:'Камера → OCR → Верификация → Постановление → ЭЦП → Почта → Оплата → ФССП → Архив.'},
     {t:'Роли',txt:'Оператор — без персданных. Инспектор — полный доступ. Администратор — управление.'},
     {t:'КоАП',txt:'12.9 — скорость. 12.12 — красный. 12.17 — выделенная полоса. 20.25 — неуплата.'},
+    {t:'Как искать дело',txt:'<b>1.</b> Откройте «Поиск дела» — пункт в меню слева или кнопка «Быстрые действия» внизу дашборда.<br><b>2.</b> Ищите по номеру дела, госномеру или ФИО владельца; в поле «Госномер ТС» уже подставлен номер из задания (О917ММ177) — нажмите «Найти».<br><b>3.</b> Поиск идёт по очереди, а если дела там нет — по базе фиксаций; найденное дело можно открыть для обработки.'},
   ],
   2:[
     {t:'OCR уверенность',txt:'≥85% — авто. 65-84% — ручная проверка. <65% — высокий риск ошибки.'},
     {t:'ЛВОК',txt:'Локальная ведомственная объектная карта — форма корректировки персональных данных.'},
     {t:'РЭО ГИБДД',txt:'Регистрационно-экзаменационный отдел — база владельцев ТС.'},
     {t:'Доказательства',txt:'Фото + видео + радар + сертификат ФВФ = полная доказательная база.'},
+    {t:'ТС не найдено по номеру',txt:'Поиск идёт по госномеру из базы ФИС ГИБДД-М. Если ТС не найдено, возможно, номер распознан с ошибкой: вернитесь в панель OCR-верификации, сверьте номер со снимком (на фото номер виден), исправьте и подтвердите его, затем повторите поиск.'},
   ],
   3:[
     {t:'ЭЦП в ЦАФАП',txt:'После подписания документ юридически значим и неизменяем.'},
@@ -141,6 +144,7 @@ const STAGE_SIDEBAR_HTML={
   1:`<div class="sb-section"><div class="sb-title">Рабочий стол</div>
 <div class="nav-item active" id="nav-dashboard" onclick="s1_setSection(\'dashboard\',this)"><span class="nav-ico"><i class="fas fa-tachometer-alt"></i></span>Дашборд</div>
 <div class="nav-item" id="nav-queue" onclick="s1_setSection(\'queue\',this)"><span class="nav-ico"><i class="fas fa-inbox"></i></span>Очередь нарушений<span class="nav-badge nb-red">24</span></div>
+<div class="nav-item" id="nav-search" onclick="s1_openSearchModal()"><span class="nav-ico"><i class="fas fa-search"></i></span>Поиск дела</div>
 <div class="nav-item" id="nav-cameras" onclick="s1_setSection(\'cameras\',this)"><span class="nav-ico"><i class="fas fa-video"></i></span>Камеры ФВФ<span class="nav-badge nb-orange">2</span></div>
 <div class="nav-item" id="nav-audit" onclick="s1_setSection(\'audit\',this)"><span class="nav-ico"><i class="fas fa-history"></i></span>Журнал аудита</div>
 </div><div class="sb-section"><div class="sb-title">Следующие этапы</div>
@@ -465,10 +469,12 @@ function startSpaTimer(){
   window._badgeTimer=setInterval(refreshBadges,1000);
   const el=document.getElementById('shiftClock');
   if(window._spaTimer)clearInterval(window._spaTimer);
-  window._spaTimer=setInterval(()=>{
-    const d=Math.floor((new Date()-SPA_STATE.session.startTime)/1000);
+  const tick=()=>{
+    const d=Math.max(0,Math.floor((new Date()-SPA_STATE.session.startTime)/1000));
     if(el)el.textContent=[Math.floor(d/3600),Math.floor((d%3600)/60),d%60].map(x=>String(x).padStart(2,'0')).join(':');
-  },1000);
+  };
+  tick();                                   /* сразу показываем 00:00:00, а не через секунду */
+  window._spaTimer=setInterval(tick,1000);
 }
 
 /* ---- STAGE SWITCHING ---- */
@@ -639,6 +645,7 @@ function renderSpaInstContent(){
       ${cur<steps.length?`<div style="margin-top:7px;padding:8px 10px;background:var(--primary-xs);border-radius:6px;border-left:3px solid var(--primary);">
         <div style="font-size:10.5px;font-weight:700;color:var(--primary);margin-bottom:2px;">▶ Шаг ${cur+1}/${steps.length}: ${steps[cur]?.title||''}</div>
         <div style="font-size:11px;">${steps[cur]?.text||''}</div>
+        ${steps[cur]?.hint?`<div style="font-size:10px;color:var(--text2);margin-top:4px;padding-top:4px;border-top:1px dashed var(--border2);line-height:1.35;"><i class="fas fa-lightbulb" style="color:var(--primary);"></i> ${steps[cur].hint}</div>`:''}
       </div>`:'<div style="padding:8px;background:#E8F5E9;border-radius:6px;font-size:11px;color:var(--success);font-weight:700;">🎓 Все задания Этапа '+n+' выполнены!</div>'}
     </div>`;
   }else if(tab==='hints'){

@@ -605,6 +605,8 @@ function s2_confirmPlate(){
   // Прогресс
   s2_updateStageProgress(1);
   s2_markQuest(1);
+  /* Решение по материалу принято (отклонение не потребовалось) — шаг 3 тоже засчитан */
+  s2_markQuest(2);
   toast(`Госномер ${plate} подтверждён оператором`,'success');
 }
 
@@ -622,7 +624,8 @@ function s2_requestRepeat(){
 }
 
 function s2_goFindOwner(){
-  if(!S2T.plateConfirmed){toast('Сначала подтвердите госномер','warning');return;}
+  if(!S2T.current){toast('Сначала выберите нарушение в очереди OCR','warning');return;}
+  if(!S2T.plateConfirmed)toast('Госномер не подтверждён — поиск всё равно доступен, проверьте номер в поле поиска','warning');
   s2_markQuest(3);
   s2_setSection('owner',document.getElementById('nav-owner'));
 }
@@ -998,11 +1001,13 @@ function s2_doOwnerSearch(){
   const inp=document.getElementById('searchPlate');
   const plate=inp?inp.value.trim().toUpperCase():'';
   if(!plate){toast('Введите госномер ТС','error');return;}
+  s2_markQuest(3);
   s2_searchAnim('Запрос к РЭО ГИБДД...','Подключение к ФИС ГИБДД-М...',()=>{
     const card=CAFAP_DB.fis.lookup(plate);
     if(!card||!card.owner){
       s2_showSearchEmpty(`ТС с госномером <span class="plate" style="font-size:11px;">${plate}</span> в ФИС ГИБДД-М не найдено`,
-        'Проверьте написание номера (буквы кириллицей, регион) и повторите запрос. Возможно, номер распознан неверно — вернитесь к OCR-верификации.');
+        'Проверьте написание номера (буквы кириллицей, регион) и повторите запрос. Возможно, номер распознан с ошибкой — вернитесь в панель OCR-верификации, сверьте его со снимком и подтвердите исправленный.',
+        {label:'Вернуться к OCR-верификации', onclick:"s2_setSection('ocr',document.getElementById('nav-ocr'))"});
       return;
     }
     s2_showOwnerCard(card);
@@ -1025,13 +1030,14 @@ function s2_searchAnim(title,log0,cb){
   setTimeout(()=>{clearInterval(int);try{cb();}catch(e){toast('Ошибка запроса: '+e.message,'error');}},2000);
 }
 /* Пустой результат запроса */
-function s2_showSearchEmpty(title,hint){
+function s2_showSearchEmpty(title,hint,action){
   const res=document.getElementById('ownerResult');
   if(!res)return;
   res.innerHTML=`<div class="card"><div class="card-body" style="text-align:center;padding:22px;">
     <i class="fas fa-search-minus" style="font-size:30px;color:var(--accent-red);margin-bottom:8px;"></i>
     <div style="font-size:13px;font-weight:700;">${title}</div>
     <div style="font-size:11px;color:var(--text3);margin-top:6px;">${hint}</div>
+    ${action?`<button class="btn btn-p btn-sm" style="margin-top:10px;" onclick="${action.onclick}"><i class="fas fa-arrow-left"></i> ${action.label}</button>`:''}
   </div></div>`;
   toast('Совпадений не найдено','error');
 }
@@ -1154,6 +1160,7 @@ function s2_searchByVIN(run){
   const el=document.getElementById('searchVin');
   const vin=(el?el.value:'').toUpperCase().replace(/[\s-]/g,'');
   if(vin.length<8){toast('Введите VIN (17 знаков)','error');return;}
+  s2_markQuest(3);
   s2_searchAnim('Запрос к АИПС «Автомобиль» по VIN...','Подключение к базе ТС...',()=>{
     const cards=CAFAP_DB.fis.search({vin});
     if(!cards.length){
@@ -1178,6 +1185,7 @@ function s2_searchByChassis(run){
   if(!model&&!body&&!engine){
     toast('Заполните марку/модель, тип кузова или номер двигателя','error');return;
   }
+  s2_markQuest(3);
   s2_searchAnim('Запрос к АИПС «Автомобиль» по кузову/двигателю...','Подключение к базе ТС...',()=>{
     const cards=CAFAP_DB.fis.search({model,body,engine});
     if(!cards.length){
@@ -1193,6 +1201,7 @@ function s2_searchByChassis(run){
 
 function s2_openLVOK(){
   if(!S2T.owner)return;
+  s2_markQuest(4);
   const o=S2T.owner;
   document.getElementById('lvokContent').innerHTML=`
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
@@ -1213,13 +1222,13 @@ function s2_openLVOK(){
     </div>`;
   document.getElementById('lvokModal').style.display='flex';
 }
-function s2_saveLVOK(){closeModal('lvokModal');s2_markQuest(5);toast('Данные ЛВОК сохранены. Изменения зафиксированы в аудите.','success');}
+function s2_saveLVOK(){closeModal('lvokModal');s2_markQuest(4);toast('Данные ЛВОК сохранены. Изменения зафиксированы в аудите.','success');}
 
 /* ============================================================
    CASE CREATION SECTION
    ============================================================ */
 function s2_goCreateCase(){
-  s2_markQuest(6);
+  s2_markQuest(5);
   s2_setSection('case',document.getElementById('nav-case'));
 }
 
@@ -1337,7 +1346,6 @@ function s2_renderCaseForm(mc){
       </div>
     </div>
   </div>`;
-  s2_markQuest(6);
   setEl('nbCase','textContent','1');
 }
 
@@ -1349,11 +1357,12 @@ function getPayDeadline(){
   const d=new Date();d.setDate(d.getDate()+60);
   return d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit',year:'numeric'});
 }
-function s2_saveDraft(){toast('Черновик дела сохранён','success');s2_updateStageProgress(3);}
+function s2_saveDraft(){toast('Черновик дела сохранён','success');s2_updateStageProgress(3);s2_markQuest(6);}
 function s2_submitCase(){
   if(!S2T.ownerFound){toast('Сначала найдите владельца ТС','error');return;}
   S2T.caseCreated=true;
   s2_updateStageProgress(4);
+  s2_markQuest(6);
   s2_markQuest(8);
   // Показываем модалку с финальным постановлением
   s2_showCaseModal();
@@ -1486,11 +1495,11 @@ function s2_updateStageProgress(step){
 const QSTEPS=[
   {n:1,title:'Выбор нарушения для верификации',text:'В панели <strong>OCR-верификации</strong> нажмите на первое нарушение в очереди (или кнопку «Начать с первого»).'},
   {n:2,title:'Подтверждение госномера',text:'Проверьте распознанный номерной знак. При необходимости <strong>скорректируйте</strong> его и нажмите <strong>«Подтвердить номер»</strong>.'},
-  {n:3,title:'Отклонение некачественного материала',text:'Если фото нечёткое или данные явно неверны — нажмите <strong>«Отклонить»</strong> для возврата материала на переснятие.'},
-  {n:4,title:'Поиск владельца ТС',text:'После подтверждения г/н нажмите <strong>«Найти владельца ТС в РЭО ГИБДД»</strong>. Система выполнит запрос к базе данных.'},
-  {n:5,title:'Проверка данных владельца',text:'Ознакомьтесь с данными найденного владельца. Откройте форму <strong>ЛВОК</strong> для проверки и при необходимости — корректировки.'},
-  {n:6,title:'Создание административного дела',text:'Нажмите кнопку <strong>«Создать административное дело»</strong> в карточке результатов поиска.'},
-  {n:7,title:'Заполнение формы дела',text:'Проверьте автозаполненные поля формы. Убедитесь, что статья КоАП выбрана корректно, адрес доставки актуален.'},
+  {n:3,title:'Отклонение некачественного материала',text:'Отклонение нужно только для некачественного материала: нажмите <strong>«Отклонить»</strong> в карточке нарушения. Если материал подходит — подтвердите номер, и это задание тоже засчитается.'},
+  {n:4,title:'Поиск владельца ТС',text:'Кнопкой <strong>«Найти владельца ТС в РЭО ГИБДД»</strong> (или разделом «Поиск владельца» в меню) выполните запрос: госномер подставлен, нажмите <strong>«Найти владельца»</strong>.'},
+  {n:5,title:'Проверка данных владельца',text:'Изучите данные найденного владельца и откройте форму <strong>ЛВОК</strong> («ЛВОК — редактировать») для проверки и корректировки.'},
+  {n:6,title:'Создание административного дела',text:'В карточке результатов поиска нажмите <strong>«Создать административное дело»</strong> — откроется форма дела.'},
+  {n:7,title:'Заполнение формы дела',text:'Проверьте автозаполненные поля и сохраните форму: <strong>«Черновик»</strong> или <strong>«Передать инспектору»</strong>.'},
   {n:8,title:'Просмотр доказательств',text:'Откройте раздел <strong>«Доказательства»</strong> в боковом меню. Проверьте цепочку доказательств и хеш-суммы файлов.'},
   {n:9,title:'Передача дела инспектору',text:'Нажмите кнопку <strong>«Передать инспектору»</strong> для передачи дела на подписание ЭЦП.'},
   {n:10,title:'Просмотр очереди нарушений',text:'Откройте раздел <strong>«Очередь нарушений»</strong>. Используйте фильтры по статусу для поиска нужных дел.'},

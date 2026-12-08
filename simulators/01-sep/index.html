@@ -508,9 +508,9 @@ input,select,textarea{font-family:var(--body);outline:none}
 .notif b{font-family:var(--font);font-weight:700;color:var(--txt)}
 
 /* ЭКЗАМЕН */
-.exam-overlay{position:fixed;inset:0;background:rgba(15,25,40,.85);z-index:3000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.exam-overlay{position:fixed;inset:0;background:rgba(15,25,40,.85);z-index:3000;display:none;align-items:center;justify-content:center;overflow-y:auto;padding:18px;backdrop-filter:blur(3px)}
 .exam-overlay.on{display:flex}
-.exam-card{background:#fff;border-radius:var(--r2);width:760px;max-width:95vw;padding:36px 40px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:popIn .25s ease;border:1px solid var(--border)}
+.exam-card{background:#fff;border-radius:var(--r2);width:760px;max-width:95vw;max-height:calc(100vh - 24px);overflow-y:auto;margin:auto;padding:28px 36px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:popIn .25s ease;border:1px solid var(--border)}
 .exam-title{font-family:var(--font);font-size:22px;font-weight:700;text-align:center;margin-bottom:6px;color:var(--nav);text-transform:uppercase;letter-spacing:.5px}
 .exam-sub{font-size:13px;color:var(--txt2);text-align:center;margin-bottom:26px}
 .exam-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
@@ -2028,7 +2028,7 @@ const QUESTS = [
     {id:'l2s1',title:'Откройте письмо от Петрова М.С.',desc:'В списке входящих найдите и откройте письмо от Петрова М.С. о совещании по информационной безопасности.',hint:'Нажмите на письмо с темой "Совещание по вопросам информационной безопасности".',validate:()=>APP.selectedMail?.fromName?.includes('Петров'),done:false,pts:30},
     {id:'l2s2',title:'Просмотрите письмо со вложением',desc:'Найдите и откройте письмо от Новиковой Е.Д. с финансовым отчётом. Обратите внимание на вложения.',hint:'Найдите письмо с тегом «Вложения» — от Новиковой Е.Д.',validate:()=>APP.selectedMail?.fromName?.includes('Новикова'),done:false,pts:40},
     {id:'l2s3',title:'Пометьте письмо как важное',desc:'Откройте письмо от Козловой А.И. и пометьте его как важное с помощью кнопки в тулбаре.',hint:'Откройте письмо от Козловой, затем нажмите «⭐ Важное» в тулбаре.',validate:()=>APP.log.some(e=>e.type==='mark_important'),done:false,pts:50},
-    {id:'l2s4',title:'Удалите спам-письмо',desc:'Откройте папку «Нежелательная» и удалите спам-письмо с предложением «выиграть миллион».',hint:'Перейдите в «Нежелательная» → откройте спам → нажмите «<i class="bi bi-trash3"></i> Удалить».',validate:()=>APP.log.some(e=>e.type==='delete_mail'),done:false,pts:60},
+    {id:'l2s4',title:'Удалите спам-письмо',desc:'Откройте папку «Нежелательная» и удалите спам-письмо с предложением «выиграть миллион».',hint:'Перейдите в «Нежелательная» → откройте спам → нажмите «<i class="bi bi-trash3"></i> Удалить».',validate:()=>APP.log.some(e=>(e.type==='delete_mail'||e.type==='delete_phishing')&&(e.data?.fromSpam||e.folder==='spam')),done:false,pts:60},
   ],done:false},
   // УРОВЕНЬ 3 — Отправка письма
   {level:3,steps:[
@@ -2050,7 +2050,7 @@ const QUESTS = [
   {level:5,steps:[
     {id:'l5s1',title:'Откройте нежелательную почту',desc:'Перейдите в папку «Нежелательная» для изучения работы спам-фильтра СЭП.',hint:'Нажмите «<i class="bi bi-slash-circle"></i> Нежелательная» в левом меню.',validate:()=>APP.curFolder==='spam',done:false,pts:30},
     {id:'l5s2',title:'Определите фишинговое письмо',desc:'Среди писем в папке «Нежелательная» найдите и откройте фишинговое письмо от «Системное уведомление».',hint:'Обратите внимание на письмо с темой "заблокирован" — признаки фишинга.',validate:()=>APP.selectedMail?.isPhishing===true,done:false,pts:60},
-    {id:'l5s3',title:'Удалите опасное письмо',desc:'Удалите фишинговое письмо. НИКОГДА не переходите по ссылкам в таких письмах.',hint:'Нажмите «<i class="bi bi-trash3"></i> Удалить» в тулбаре для удаления опасного письма.',validate:()=>APP.log.some(e=>e.type==='delete_phishing'),done:false,pts:80},
+    {id:'l5s3',title:'Удалите опасное письмо',desc:'Удалите фишинговое письмо. НИКОГДА не переходите по ссылкам в таких письмах.',hint:'Нажмите «<i class="bi bi-trash3"></i> Удалить» в тулбаре для удаления опасного письма.',validate:()=>APP.log.some(e=>e.type==='delete_phishing'||e.type==='delete_mail'),done:false,pts:80},
     {id:'l5s4',title:'Отметьте письмо как спам',desc:'Перейдите во «Входящие», откройте любое подозрительное письмо и пометьте его кнопкой «<i class="bi bi-slash-circle"></i> Спам».',hint:'Вернитесь во входящие → откройте письмо → нажмите «<i class="bi bi-slash-circle"></i> Спам» в тулбаре.',validate:()=>APP.log.some(e=>e.type==='mark_spam'),done:false,pts:60},
     {id:'l5s5',title:'Проверьте письмо перед отправкой',desc:'Создайте новое письмо и нажмите кнопку «<i class="bi bi-shield-check"></i> Проверить» для проверки на наличие признаков спама.',hint:'Создайте письмо → нажмите кнопку «<i class="bi bi-shield-check"></i> Проверить» в форме отправки.',validate:()=>APP.log.some(e=>e.type==='check_spam'),done:false,pts:50},
   ],done:false},
@@ -2136,7 +2136,17 @@ function checkStepValidation() {
         // и быстрый клик курсанта просто игнорировался)
         const nb = document.getElementById('inst-next-btn');
         if (nb) nb.disabled = false;
-        setTimeout(() => renderInstSteps(), 600);
+        // БАГФИКС (по замечанию курсантов): после автоматического выполнения шага
+        // панель оставалась на том же задании, и следующее действие (например,
+        // открытие «Отправленных») «не засчитывалось» — приходилось жать «Далее».
+        // Теперь через секунду задание само переходит к следующему шагу.
+        setTimeout(() => {
+          if (getCurStep() !== step) { renderInstSteps(); return; }
+          // БАГФИКС: на шаге «Экзамен» автопереход не нужен — шаг закрывается
+          // в момент старта экзамена, а уровень завершается отдельно (см. examStart).
+          if (typeof APP !== 'undefined' && APP.examMode) { renderInstSteps(); return; }
+          advanceStep();
+        }, 900);
         return true;
       }
     }
@@ -2196,6 +2206,20 @@ function instSkip() {
   instNext();
 }
 
+/* Переход к следующему шагу уровня (одна ступень). Вызывается и кнопкой
+   «Далее», и автоматически после выполнения шага. */
+function advanceStep() {
+  const lv = QUESTS[CQ.level];
+  if (!lv) return;
+  if (CQ.step < lv.steps.length - 1) {
+    CQ.step++;
+    CQ.hintCount = 0;
+    renderInst();          // renderInst в конце сам вызывает checkStepValidation()
+  } else {
+    completeLevel();
+  }
+}
+
 function completeLevel() {
   QUESTS[CQ.level].done = true;
   L.levels[CQ.level].done = true;
@@ -2230,6 +2254,7 @@ function completeLevel() {
     showInstStatus('ok', '<i class="bi bi-trophy-fill"></i> ВСЕ УРОВНИ ПРОЙДЕНЫ! Симулятор завершён.');
     notify('ok', '<i class="bi bi-trophy-fill"></i> Симулятор завершён!', 'Нажмите «<i class="bi bi-file-earmark-arrow-down"></i> Отчёт» в верхней панели, чтобы скачать JSON-отчёт для проверки.');
     log('Все уровни симулятора пройдены', 'sim_complete');
+    if (typeof showExamResult === 'function') setTimeout(showExamResult, 300);
   }
   updateHeader();
   renderLevelProgress();
@@ -2258,6 +2283,13 @@ function showInstStatus(type, msg) {
 function renderInst() {
   const lv = QUESTS[CQ.level];
   if (!lv) return;
+  // БАГФИКС: если текущий шаг уже выполнен (например, действие было сделано
+  // заранее), задание не должно «зависать» на нём — смещаемся к первому
+  // невыполненному шагу уровня.
+  if (lv.steps[CQ.step]?.done) {
+    const nextIdx = lv.steps.findIndex(s => !s.done);
+    if (nextIdx > CQ.step) { CQ.step = nextIdx; CQ.hintCount = 0; }
+  }
   const step = lv.steps[CQ.step];
   if (!step) return;
 
@@ -2747,7 +2779,8 @@ function deleteEmail() {
   updateFolderBadges();
   document.getElementById('mail-view').innerHTML = `<div class="mv-empty"><div class="mv-empty-icon"><i class="bi bi-trash3"></i></div><div style="font-family:var(--font);font-size:14px;font-weight:700;color:var(--txt2)">Письмо перемещено в корзину</div></div>`;
   setToolbar(false);
-  log('Удаление письма', isPhishing ? 'delete_phishing' : 'delete_mail', {subj:m.subj, alreadyDeleted});
+  log('Удаление письма', isPhishing ? 'delete_phishing' : 'delete_mail',
+      {subj:m.subj, alreadyDeleted, folder: APP.curFolder, fromSpam: APP.curFolder==='spam'});
   checkStepValidation();
   notify('ok', 'Письмо удалено', 'Перемещено в корзину');
   if (!alreadyDeleted) { APP.score += 10; updateHeader(); }
@@ -2763,7 +2796,7 @@ function markSpam() {
   renderMailList(APP.curFolder);
   updateFolderBadges();
   setToolbar(false);
-  log('Отметить как спам', 'mark_spam', {subj:m.subj, wasSpam});
+  log('Отметить как спам', 'mark_spam', {subj:m.subj, wasSpam, folder: APP.curFolder});
   checkStepValidation();
   notify('ok', 'Помечено как спам', 'Письмо перемещено');
   if (!wasSpam) { APP.score += 15; updateHeader(); }
@@ -3758,6 +3791,21 @@ const AC = {
 //  ЭТАП 8 — ЭКЗАМЕН
 // ═══════════════════════════════════════════════════
 function startExamMode() {
+  // БАГФИКС: если последний уровень уже пройден (экзамен сдан), шаг «Экзамен»
+  // оставался выполненным, кнопка «Далее» — заблокированной, и повторно сдать
+  // экзамен было нельзя. Перед показом окна сбрасываем шаг.
+  if (typeof CQ !== 'undefined' && typeof QUESTS !== 'undefined') {
+    const exStep = QUESTS[CQ.level]?.steps?.[CQ.step];
+    if (exStep && exStep.id === 'l8s1' && (exStep.done || QUESTS[CQ.level].done)) {
+      exStep.done = false;
+      QUESTS[CQ.level].done = false;
+      if (typeof L !== 'undefined') L.levels[CQ.level].done = false;
+      APP.examMode = false;
+      if (typeof renderInst === 'function') renderInst();
+      if (typeof renderTBLevels === 'function') renderTBLevels();
+      if (typeof renderLevelProgress === 'function') renderLevelProgress();
+    }
+  }
   const doneSteps = QUESTS.reduce((s,l)=>s+l.steps.filter(st=>st.done).length,0);
   const totalSteps = QUESTS.reduce((s,l)=>s+l.steps.length,0);
   const acc = APP.acc.total>0?Math.round(APP.acc.correct/APP.acc.total*100):0;
@@ -3766,14 +3814,44 @@ function startExamMode() {
   setV('ex-steps-pre', doneSteps+'/'+totalSteps);
   setV('ex-err-pre', APP.examMistakes);
   setV('ex-acc-pre', acc+'%');
+  if (APP.examMode) {
+    const t0=document.getElementById('exam-title');
+    if (t0) t0.textContent='Экзамен идёт';
+    const sb0=document.getElementById('exam-sub');
+    if (sb0) sb0.textContent='Таймер запущен, подсказки отключены. Завершите экзамен, когда закончите работу.';
+    const sb1=document.getElementById('exam-start-btn');
+    if (sb1) { sb1.innerHTML='<i class="bi bi-flag-fill"></i> Завершить экзамен'; sb1.onclick=()=>examFinish(); }
+    const cb1=document.getElementById('exam-close-btn'); if (cb1) cb1.textContent='Продолжить работу';
+    document.getElementById('exam-screen').classList.add('on');
+    return;
+  }
+  // возвращаем карточке исходный вид (после предыдущей сдачи экзамена на ней
+  // оставались кнопка «Скачать отчёт» и оценка)
+  const t=document.getElementById('exam-title'); if (t) t.textContent='Итоговый экзамен — СЭП ИСОД МВД России';
+  const sb=document.getElementById('exam-sub'); if (sb) sb.textContent='Проверка навыков работы с системой электронной почты МВД России';
+  const grade=document.getElementById('exam-grade'); if (grade) { grade.style.display='none'; grade.textContent=''; }
+  const startBtn=document.getElementById('exam-start-btn');
+  if (startBtn) { startBtn.innerHTML='<i class="bi bi-play-circle-fill"></i> Начать экзамен'; startBtn.onclick=()=>examStart(); }
+  const closeBtn=document.getElementById('exam-close-btn'); if (closeBtn) closeBtn.textContent='Не сейчас';
   document.getElementById('exam-screen').classList.add('on');
 }
 
 function examStart() {
+  // экзамен всегда идёт на последнем уровне — переключаемся на него, если
+  // курсант нажал «Экзамен» во время тренировки на другом уровне
+  if (typeof CQ !== 'undefined' && typeof QUESTS !== 'undefined' && CQ.level !== QUESTS.length - 1) {
+    CQ.level = QUESTS.length - 1;
+    CQ.step = 0;
+    CQ.hintCount = 0;
+    if (typeof L !== 'undefined') L.cur = CQ.level;
+    if (typeof renderTBLevels === 'function') renderTBLevels();
+  }
   APP.examMode = true;
   APP.examStart = Date.now();
   APP.examMistakes = 0;
   document.getElementById('exam-screen').classList.remove('on');
+  const exBtn = document.getElementById('exam-start-btn');
+  if (exBtn) { exBtn.disabled = false; exBtn.style.pointerEvents = ''; }
   // Скрыть подсказки (текущие и все последующие — см. renderInst/instNext, которые проверяют APP.examMode)
   document.getElementById('inst-hint-area').innerHTML = '';
   document.querySelectorAll('.inst-hint-box').forEach(el=>el.style.display='none');
@@ -3790,8 +3868,61 @@ function examStart() {
   const ms = document.getElementById('mail-search'); if (ms) ms.value = '';
   go('inbox');
   log('Экзамен начат','exam_start');
-  notify('warn','Экзаменационный режим','Подсказки отключены. Таймер запущен. Работайте самостоятельно!');
-  checkStepValidation();
+
+  // БАГФИКС («Экзамен не открылся к выполнению»): кнопка «Экзамен» только
+  // показывала карточку, а экзамен не начинался — курсант оставался на шаге
+  // «Итоговый экзамен» с заблокированной «Далее».
+  // Теперь старт экзамена переводит симулятор в экзаменационный режим:
+  // закрывает финальный шаг, включает таймер и оставляет курсанту кнопку
+  // «Далее», которой он завершает экзамен и получает итоговую карточку.
+  setTimeout(() => {
+    const lv = QUESTS[CQ.level];
+    const step = lv && lv.steps[CQ.step];
+    if (step && !step.done) {
+      step.done = true;
+      APP.score += (step.pts || 0);
+      APP.doneSteps++;
+      APP.acc.total++; APP.acc.correct++;
+      log(step.title, 'step_done', {pts: step.pts});
+    }
+    renderInst();
+    renderInstSteps();
+    updateHeader();
+    notify('warn','Экзаменационный режим','Подсказки отключены. Таймер запущен. Работайте самостоятельно!');
+  }, 350);
+}
+
+/* Завершение экзамена: останавливаем таймер, показываем итоговую карточку */
+function examFinish() {
+  const lv = QUESTS[CQ.level];
+  if (lv && !lv.done) completeLevel();
+  else showExamResult();
+}
+
+function showExamResult() {
+  const setV = (id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+  const doneSteps = QUESTS.reduce((a,l)=>a+l.steps.filter(st=>st.done).length,0);
+  const totalSteps = QUESTS.reduce((a,l)=>a+l.steps.length,0);
+  const maxPts = QUESTS.reduce((a,l)=>a+l.steps.reduce((x,st)=>x+st.pts,0),0);
+  const acc = APP.acc.total>0?Math.round(APP.acc.correct/APP.acc.total*100):0;
+  setV('ex-score-pre', APP.score);
+  setV('ex-steps-pre', doneSteps+'/'+totalSteps);
+  setV('ex-err-pre', APP.examMistakes);
+  setV('ex-acc-pre', acc+'%');
+  const t=document.getElementById('exam-title'); if (t) t.textContent='Экзамен завершён — СЭП ИСОД МВД России';
+  const sb=document.getElementById('exam-sub'); if (sb) sb.textContent='Все задания выполнены. Скачайте JSON-отчёт для проверки преподавателем.';
+  const grade=document.getElementById('exam-grade');
+  if (grade) {
+    // процент считаем по баллам за шаги; бонусные баллы не должны давать >100%
+    const pct = Math.min(100, Math.round(APP.score / Math.max(1, maxPts) * 100));
+    const verdict = pct >= 90 ? 'отлично' : pct >= 75 ? 'хорошо' : pct >= 60 ? 'удовлетворительно' : 'нужно повторить';
+    grade.style.display = 'block';
+    grade.innerHTML = `${pct}%<div style="font-family:var(--body);font-size:13px;font-weight:600;color:var(--txt2);margin-top:2px">${verdict}</div>`;
+  }
+  const startBtn=document.getElementById('exam-start-btn');
+  if (startBtn) { startBtn.innerHTML='<i class="bi bi-file-earmark-arrow-down"></i> Скачать отчёт'; startBtn.onclick=()=>{ if (typeof downloadReport==='function') downloadReport(); cm_exam(); }; }
+  const closeBtn=document.getElementById('exam-close-btn'); if (closeBtn) closeBtn.textContent='Закрыть';
+  document.getElementById('exam-screen').classList.add('on');
 }
 
 function cm_exam() { document.getElementById('exam-screen').classList.remove('on'); }
@@ -4030,5 +4161,5 @@ function toggleInst(){APP.instCollapsed=!APP.instCollapsed;document.getElementBy
   });
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6104a0d796adbc7',t:'MTc5NTc3MzY2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6104a0d796adbc7',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6596bb08bc9fc0d',t:'MTc5NjU0MDUwMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6596bb08bc9fc0d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

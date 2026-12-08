@@ -823,7 +823,7 @@ function s6_renderCert(mc){
         </div>
       </div>
     </div>
-    <div style="display:flex;gap:10px;">
+    <div style="display:flex;gap:10px;position:sticky;bottom:0;z-index:6;width:700px;background:#fff;padding:10px 0;border-top:1px solid var(--border2);box-shadow:0 -4px 10px rgba(21,101,192,.06);">
       <button class="btn btn-p btn-lg" onclick="s6_downloadCert()"><i class="fas fa-download"></i> Скачать сертификат (PDF)</button>
       <button class="btn btn-s" onclick="switchStage(1)"><i class="fas fa-home"></i> На главный дашборд</button>
       <button class="btn btn-s" onclick="toast('Сертификат отправлен на email','success')"><i class="fas fa-envelope"></i> Отправить на email</button>

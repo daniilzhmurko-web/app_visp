@@ -443,6 +443,10 @@ function s1_renderQueue(){
 /* ============================================================
    MODALS & SEARCH
    ============================================================ */
+/* Госномер из задания 6 «Использование поиска» — подставляется в поле поиска,
+   чтобы задание закрывалось одним нажатием «Найти». */
+const S1_TASK_PLATE='О917ММ177';
+
 /* ---- ПОИСК ДЕЛА: примеры и подсказки, чтобы поиск всегда давал результат ---- */
 function s1_searchSamples(){
   const out=[];const seen=new Set();
@@ -463,10 +467,11 @@ function s1_searchSamplesHTML(title){
   return`<div style="margin-top:10px;padding:9px 11px;background:var(--primary-xs);border:1px solid var(--border2);border-radius:8px;font-size:11px;">
     <div style="font-weight:700;color:var(--primary);margin-bottom:5px;"><i class="fas fa-lightbulb"></i> ${title||'Примеры дел из очереди (нажмите, чтобы найти)'}</div>
     <div style="display:flex;flex-direction:column;gap:5px;">
-      ${s.map(x=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      ${s.map(x=>`<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed var(--border2);">
         <button class="btn btn-s btn-sm" onclick="s1_fillSearch('case','${x.id}')"><i class="fas fa-hashtag"></i> ${x.id}</button>
         <button class="btn btn-s btn-sm" onclick="s1_fillSearch('plate','${x.plate}')"><i class="fas fa-car"></i> ${x.plate}</button>
-        <span style="color:var(--text2);">${x.owner} · ${x.vtype.code} · ${x.cam}</span>
+        <button class="btn btn-s btn-sm" onclick="s1_fillSearch('name','${x.owner}')"><i class="fas fa-user"></i> ${x.owner}</button>
+        <span style="color:var(--text2);font-size:10px;">ст.${x.vtype.code} ${x.vtype.name} · штраф ${x.vtype.fine.toLocaleString('ru')} ₽ · ${x.cam} ${x.addr} · ${x.time}</span>
       </div>`).join('')}
     </div>
     <div style="margin-top:6px;color:var(--text3);font-size:10px;">Формат номера дела: ДЕЛ-2026-XXXXX · номер ТС: А000АА77 · поиск по ФИО владельца.</div>
@@ -476,10 +481,37 @@ function s1_openSearchModal(){
   document.getElementById('searchModal').style.display='flex';
   const res=document.getElementById('srchResult');
   const s=s1_searchSamples();
-  /* Подставляем реальный номер ТС из очереди — поиск сразу находит дело */
+  /* Подставляем госномер из задания — «Найти» сразу находит дело (задание закрывается) */
   const pf=document.getElementById('srchPlate');
-  if(pf&&!pf.value&&s.length)pf.value=s[0].plate;
-  if(res)res.innerHTML=s1_searchSamplesHTML('Дела из входящей очереди — нажмите, чтобы найти');
+  if(pf)pf.value=S1_TASK_PLATE;
+  const cf=document.getElementById('srchCase');if(cf)cf.value='';
+  const nf=document.getElementById('srchName');if(nf)nf.value='';
+  /* Примеры конкретных дел — сразу под полями, чтобы было видно, что искать */
+  const samp=document.getElementById('srchSamples');
+  if(samp)samp.innerHTML=s1_searchSamplesHTML('Конкретные дела из входящей очереди — нажмите, чтобы найти');
+  if(res)res.innerHTML='<div style="font-size:10.5px;color:var(--text2);">В поле «Госномер ТС» уже подставлен номер из задания — нажмите «Найти».</div>';
+}
+
+/* Поиск по базе фиксаций (все 320 записей) — на случай, если дела нет в текущей очереди */
+function s1_searchFixations(c,p,n){
+  const out=[];
+  let all=[];
+  try{all=CAFAP_DB.fixations.all();}catch(e){return out;}
+  const pNorm=p?CAFAP_DB.normPlate(p):'';
+  const cNorm=c?c.replace(/[^А-ЯA-Z0-9]/g,'').toUpperCase():'';
+  const nLow=n?n.toLowerCase().replace(/\s+/g,' ').trim():'';
+  for(const f of all){
+    let owner='';
+    try{
+      const veh=CAFAP_DB.fis.vehByPlate().get(CAFAP_DB.normPlate(f.plate));
+      if(veh){const ow=CAFAP_DB.fis.ownerById().get(veh.ownerId);owner=ow?CAFAP_DB.fis.shortName(ow):'';}
+    }catch(e){}
+    const hitC=c&&(f.id.toUpperCase()===c||f.id.toUpperCase().replace(/[^А-ЯA-Z0-9]/g,'')===cNorm);
+    const hitP=p&&pNorm&&CAFAP_DB.normPlate(f.plate)===pNorm;
+    const hitN=nLow&&owner&&owner.toLowerCase().includes(nLow);
+    if(hitC||hitP||hitN){out.push({f:f,owner:owner});if(out.length>=25)break;}
+  }
+  return out;
 }
 function closeModal(id){document.getElementById(id).style.display='none';}
 
@@ -504,9 +536,25 @@ function s1_doSearch(){
       <button class="btn btn-p btn-sm" style="margin-top:8px;" onclick="closeModal('searchModal');s1_goToStage2()">Открыть для обработки →</button>
     </div>`;
     s1_markQuest(5);
-  } else {
-    res.innerHTML=`<div style="color:var(--accent-red);font-size:12px;">⚠ Записей не найдено по заданным критериям</div>`+s1_searchSamplesHTML('Подходящих записей нет — выберите любое дело из списка:');
+    return;
   }
+  /* Дела может не быть в текущей входящей очереди (очередь обновляется каждые 45 секунд) —
+     ищем по всей базе фиксаций, чтобы задание всегда было выполнимо. */
+  const fx=s1_searchFixations(c,p,n);
+  if(fx.length){
+    const f=fx[0].f;
+    res.innerHTML=`<div style="background:var(--primary-xs);border:1px solid var(--border2);border-radius:8px;padding:12px;font-size:12px;">
+      <div style="font-weight:700;color:var(--primary);margin-bottom:6px;">✓ Найдено в базе фиксаций: ${f.id}${fx.length>1?' (ещё '+(fx.length-1)+')':''}</div>
+      <div>Г/Н: <span class="plate" style="font-size:10px;">${f.plate}</span>${fx[0].owner?'&nbsp;&nbsp;Владелец: <b>'+fx[0].owner+'</b>':''}</div>
+      <div style="margin-top:4px;">Камера: ${f.camId}&nbsp;&nbsp;Скорость: ${f.speed} км/ч (лимит ${f.limit})&nbsp;&nbsp;ст. ${f.article}</div>
+      <div>Снимок: ${f.file}</div>
+      <div style="margin-top:5px;color:var(--text2);">Дело зарегистрировано в базе фиксаций, но в текущей входящей очереди его нет — обработать его можно на этапе 2.</div>
+      <button class="btn btn-p btn-sm" style="margin-top:8px;" onclick="closeModal('searchModal');s1_goToStage2()">Перейти к обработке →</button>
+    </div>`;
+    s1_markQuest(5);
+    return;
+  }
+  res.innerHTML=`<div style="color:var(--accent-red);font-size:12px;">⚠ Записей не найдено по заданным критериям</div>`+s1_searchSamplesHTML('Подходящих записей нет — выберите любое дело из списка:');
 }
 
 /* ---- СИСТЕМНЫЕ УВЕДОМЛЕНИЯ (кликабельны: открывают карточку) ---- */
@@ -699,12 +747,12 @@ function toast(msg,type='info'){
    QUEST SYSTEM (Cisco Packet Tracer style)
    ============================================================ */
 const QSTEPS=[
-  {n:1,title:'Авторизация в системе',text:'Выберите роль <strong>«Оператор ЦАФАП»</strong>, укажите <strong>регион 77 — г. Москва</strong> и нажмите <strong>«Войти в систему»</strong>.',hint:'Оператор — базовая роль. Не имеет доступа к персональным данным до подтверждения инспектором.',done:true},
+  {n:1,title:'Авторизация в системе',text:'Вы вошли в систему как <strong>«Оператор ЦАФАП»</strong> (регион 77 — г. Москва). Подтвердите задание синей кнопкой <strong>«Далее →»</strong> справа внизу, в панели заданий. Нет входа — укажите ФИО и взвод, выберите роль «Оператор ЦАФАП» и регион «77 — г. Москва», нажмите «Войти в систему».',hint:'Оператор — базовая роль. Не имеет доступа к персональным данным до подтверждения инспектором. Все задания засчитываются только после вашего действия — в начале работы прогресс 0%. Подробная инструкция по входу — во вкладке «Подсказки».',done:false},
   {n:2,title:'Изучение статистики дашборда',text:'Ознакомьтесь с <strong>панелью пяти ключевых показателей</strong> (нарушений, очередь, обработано, неоплаченных, камер онлайн) и нажмите «Далее».',hint:'Эти показатели обновляются в реальном времени. Очередь — нарушения, ожидающие OCR-верификации оператором.',done:false},
   {n:3,title:'Проверка статуса камер ФВФ',text:'Откройте раздел <strong>«Камеры ФВФ»</strong> в левом меню. Найдите и запомните адреса offline-камер.',hint:'ФВФ = Фото-Видео-Фиксация. Две камеры offline — CAM-077-015 (Ленинградское ш.) и CAM-077-016 (Калужское ш.).',done:false},
   {n:4,title:'Просмотр журнала аудита',text:'Откройте <strong>«Журнал аудита»</strong> в боковом меню. Найдите запись с результатом «Отказано» (denied).',hint:'Аудит — неизменяемый журнал всех действий операторов. Запись с отказом: ivanov_op пытался получить доступ к персональным данным.',done:false},
   {n:5,title:'Работа с очередью нарушений',text:'В таблице <strong>«Входящая очередь»</strong> нажмите кнопку 👁 (просмотр) на любом деле со статусом «Новое».',hint:'Статус «Новое» означает, что нарушение поступило с камеры, но ещё не прошло OCR-верификацию оператором.',done:false},
-  {n:6,title:'Использование поиска',text:'Нажмите <strong>«Поиск дела»</strong> и найдите дело по государственному номеру <strong>О917ММ177</strong>.',hint:'Поиск работает по номеру дела, г/н ТС и ФИО владельца. Найденное дело можно сразу открыть для обработки.',done:false},
+  {n:6,title:'Использование поиска',text:'Откройте <strong>«Поиск дела»</strong> (меню слева или «Быстрые действия») и нажмите <strong>«Найти»</strong>: госномер <strong>О917ММ177</strong> уже подставлен в поле. Подробная инструкция — во вкладке «Подсказки».',hint:'Поиск идёт сначала по входящей очереди, а если дела там нет — по всей базе фиксаций; найденное дело можно сразу открыть для обработки.',done:false},
   {n:7,title:'Запрос к ФИС ГИБДД-М',text:'Нажмите кнопку <strong>«Запрос ФИС ГИБДД-М»</strong> в разделе быстрых действий.',hint:'ФИС ГИБДД-М — Федеральная информационная система ГИБДД. Используется для поиска данных о владельцах ТС.',done:false},
   {n:8,title:'Изучение системных уведомлений',text:'Ознакомьтесь с <strong>тремя активными уведомлениями</strong> в правой панели. Какое из них критическое?',hint:'Критическое уведомление (красная метка): Камера CAM-077-015 OFFLINE. Требует немедленного реагирования.',done:false},
   {n:9,title:'Проверка статуса подсистем',text:'Найдите в правой панели подсистему со статусом <strong>«ЗАДЕРЖКА»</strong> и запомните её название.',hint:'ФССП API работает медленно. Это может задержать автоматическую передачу просроченных штрафов.',done:false},
@@ -713,7 +761,8 @@ const QSTEPS=[
   {n:12,title:'Переход к Этапу 2',text:'Вы готовы к обработке нарушений! Нажмите <strong>«Этап 2: Нарушения»</strong> в верхней навигации или кнопку «OCR-верификация».',hint:'В Этапе 2 вы научитесь: подтверждать госномера, искать владельцев ТС, создавать административные дела.',done:false}
 ];
 
-const HINTS_DATA=[
+const HINTS_DATA=[{t:'Как войти в систему',txt:'<b>1.</b> Токен — если его выдал преподаватель, вставьте целиком; нет токена — оставьте поле пустым.<br><b>2.</b> Укажите ФИО курсанта (любое) и номер взвода (любой).<br><b>3.</b> Выберите роль <b>«Оператор ЦАФАП»</b> и регион <b>«77 — г. Москва»</b>.<br><b>4.</b> Нажмите <b>«Войти в систему»</b> — откроется дашборд этапа 1.<br><b>5.</b> Первое задание подтверждается синей кнопкой «Далее →» в правом нижнем углу панели заданий.'},
+  {t:'Как искать дело',txt:'<b>1.</b> Откройте «Поиск дела» — пункт в меню слева или кнопка «Быстрые действия» внизу дашборда.<br><b>2.</b> В окне поиска можно искать по номеру дела, госномеру ТС или ФИО владельца; в поле «Госномер ТС» уже подставлен номер из задания (О917ММ177) — нажмите «Найти».<br><b>3.</b> Система сначала ищет во входящей очереди, а если дела там нет — в базе фиксаций (все кадры камер).<br><b>4.</b> Найденное дело показывается карточкой (№ дела, владелец, нарушение, штраф); кнопка «Открыть для обработки» переводит на этап 2.<br><b>5.</b> Нужно другое дело — нажмите на любой готовый пример в списке под полем поиска, поиск выполнится сразу.'},
   {t:'Что такое ЦАФАП?',txt:'Центр автоматизированной фиксации административных правонарушений — подразделение ГИБДД МВД России, обрабатывающее данные с дорожных камер ФВФ.'},
   {t:'Роли пользователей',txt:'Оператор: OCR без персданных. Инспектор: полный доступ, подпись ЭЦП. Администратор: управление системой. Аналитик: только чтение, отчёты.'},
   {t:'Жизненный цикл нарушения',txt:'Камера → OCR → Верификация → Поиск владельца → Постановление → ЭЦП → Печать → Почта → Оплата / Эскалация → ФССП → Архив.'},
@@ -736,8 +785,9 @@ const GLOSSARY=[
 ];
 
 function s1_initQuest(){
-  SQ.done=[0];SQ.step=1;
-  if(!window._s1q0){window._s1q0=true;logEvent('quest_step',{step:0,title:QSTEPS[0]?.title||'',total:QSTEPS.length});}
+  /* Задание не засчитывается заранее: курсант выполняет все 12 заданий сам,
+     поэтому в начале работы прогресс — 0% (как в остальных этапах). */
+  SQ.done=[];SQ.step=0;
   s1_updateQuestUI();
   s1_renderInstContent();
 }
@@ -873,7 +923,10 @@ window.addEventListener('load',()=>{
       }else{
         SPA_STATE.session=parsed;
       }
-      SPA_STATE.session.startTime=new Date(SPA_STATE.session.startTime||Date.now());
+      /* При входе открывается НОВАЯ смена: время смены и время работы считаются с нуля,
+         сохранённый в хранилище startTime прошлого дня не восстанавливаем
+         (иначе часы в шапке шли бы со вчерашнего дня). Личность курсанта при этом сохраняется. */
+      SPA_STATE.session.startTime=new Date();
       if(!SPA_STATE.cadet||!SPA_STATE.cadet.fio||!SPA_STATE.cadet.platoon){
         // Без данных курсанта отчёт сформировать нельзя — просим войти заново
         _rm();
@@ -884,6 +937,7 @@ window.addEventListener('load',()=>{
         return;
       }
       _simStartedAt=SPA_STATE.session.startTime;
+      try{localStorage.setItem('cafap_s',JSON.stringify({session:SPA_STATE.session,cadet:SPA_STATE.cadet}));}catch(e){}
       showScreen('spaApp');
       initSPAApp();
       return;
@@ -947,7 +1001,7 @@ function s1_setSection(view, navEl) {
   
   // Route to view
   const views = {
-    dashboard: () => { s1_renderDash(); s1_markQuest(1); },
+    dashboard: () => { s1_renderDash(); },   /* задание засчитывается кнопкой «Далее →», а не показом экрана */
     queue: s1_renderQueue,
     cameras: s1_renderCameras,
     audit: s1_renderAudit,

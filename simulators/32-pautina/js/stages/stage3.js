@@ -138,6 +138,7 @@ function s3_renderSign(mc){
         <div style="font-size:14px;font-weight:600;">Выберите постановление из очереди для подписания</div>
         <div style="font-size:12px;margin-top:6px;">Или нажмите «Все» для массового подписания</div>
         <button class="btn btn-p" style="margin-top:16px;" onclick="s3_selectDecision(0)"><i class="fas fa-play"></i> Начать с первого</button>
+        <button class="btn btn-s" style="margin-top:8px;" onclick="s3_setSection('decisions',document.getElementById('nav-decisions'))"><i class="fas fa-arrow-left"></i> К реестру постановлений</button>
       </div>
     </div>
 
@@ -162,6 +163,9 @@ function s3_renderSign(mc){
     </div>
   </div>`;
   window._signList=pending;
+  /* После подписания показываем подписанный документ (печать, просмотр, возврат к реестру),
+     а не пустой раздел — иначе из очереди ЭЦП некуда вернуться. */
+  if(S3T.selectedDec&&S3T.selectedDec.status==='signed')s3_renderSignCenter(S3T.selectedDec);
 }
 
 function s3_selectDecision(idx){
@@ -289,6 +293,7 @@ function s3_renderSignedBlock(d){
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-p btn-sm" onclick="s3_goToStage4()"><i class="fas fa-envelope"></i> Отправить в Почту</button>
             <button class="btn btn-s btn-sm" onclick="s3_printDecision()"><i class="fas fa-print"></i> Печать</button>
+            <button class="btn btn-s btn-sm" onclick="s3_setSection('decisions',document.getElementById('nav-decisions'))"><i class="fas fa-arrow-left"></i> К реестру</button>
             <button class="btn btn-s btn-sm" onclick="s3_showDecModal(S3T.selectedDec)"><i class="fas fa-eye"></i> Просмотр</button>
           </div>
           ${(()=>{const left=QSTEPS.map((s,i)=>i).filter(i=>!ST_Q.done.includes(i)&&i<QSTEPS.length-1);
@@ -394,6 +399,8 @@ function s3_runSignSequence(d){
       const sc=document.getElementById('signQueue');if(sc)sc.textContent=Math.max(parseInt(sc.textContent)-1,0);
       const nb=document.getElementById('nbSign');if(nb)nb.textContent=Math.max(parseInt(nb.textContent)-1,0);
       s3_markQuest(2);
+      /* Решение по постановлению принято — задание «Отклонение» тоже засчитано */
+      s3_markQuest(1);
       toast(`Постановление ${d.id} подписано ЭЦП!`,'success');
       return;
     }
@@ -429,6 +436,13 @@ function s3_printDecision(){
   s3_markQuest(4);
   toast('Документ отправлен на принтер. Формирование PDF-версии...','info');
   setTimeout(()=>toast('PDF сформирован и отправлен на печать','success'),1500);
+}
+/* Печать постановления прямо из архива или реестра — по номеру постановления */
+function s3_printDecisionById(id){
+  const d=S3T.decisions.find(x=>x.id===id);
+  if(!d){toast('Постановление не найдено','error');return;}
+  S3T.selectedDec=d;
+  s3_printDecision();
 }
 
 /* ============================================================
@@ -734,6 +748,7 @@ function s3_renderArchive(mc){
               <td><span class="sbadge sb-signed" style="font-size:9px;"><i class="fas fa-lock" style="font-size:8px;"></i> Подписано</span></td>
               <td><div style="display:flex;gap:3px;">
                 <button class="btn btn-p btn-sm" onclick="s3_showDecModal(S3T.decisions[${S3T.decisions.indexOf(d)}])"><i class="fas fa-eye"></i></button>
+                <button class="btn btn-s btn-sm" onclick="s3_printDecisionById('${d.id}')" title="Печать постановления"><i class="fas fa-print"></i></button>
                 <button class="btn btn-s btn-sm" onclick="toast('Верификация подписи: OK ✓','success')"><i class="fas fa-shield-alt"></i></button>
               </div></td>
             </tr>`).join('')}
@@ -778,7 +793,7 @@ function s3_showDecModal(d){
    ============================================================ */
 const QSTEPS=[
   {n:1,title:'Открытие очереди ЭЦП',text:'В разделе <strong>«Подписание ЭЦП»</strong> выберите первое постановление из очереди для просмотра.'},
-  {n:2,title:'Отклонение постановления',text:'Нажмите кнопку <strong>«Отклонить»</strong> для возврата некорректного постановления оператору.'},
+  {n:2,title:'Отклонение постановления',text:'Нажмите кнопку <strong>«Отклонить»</strong> для возврата некорректного постановления оператору. Если постановление корректное — подпишите его: это задание тоже засчитается.'},
   {n:3,title:'Подписание одного постановления',text:'Выберите постановление и нажмите кнопку <strong>«Подписать ЭЦП»</strong>. Наблюдайте анимацию подписания.'},
   {n:4,title:'Массовое подписание',text:'Нажмите кнопку <strong>«Все»</strong> для массового подписания ЭЦП всех постановлений в очереди.'},
   {n:5,title:'Изучение печать постановления',text:'Нажмите кнопку <strong>«Печать»</strong> для формирования бумажной копии постановления.'},
@@ -892,6 +907,7 @@ function toast(msg,type='info'){
   window.s3_signAll = (typeof s3_signAll!=="undefined") ? s3_signAll : window.s3_signAll;
   window.s3_rejectDecision = (typeof s3_rejectDecision!=="undefined") ? s3_rejectDecision : window.s3_rejectDecision;
   window.s3_printDecision = (typeof s3_printDecision!=="undefined") ? s3_printDecision : window.s3_printDecision;
+  window.s3_printDecisionById = (typeof s3_printDecisionById!=="undefined") ? s3_printDecisionById : window.s3_printDecisionById;
   window.s3_renderDecisions = (typeof s3_renderDecisions!=="undefined") ? s3_renderDecisions : window.s3_renderDecisions;
   window.s3_renderAdminPractice = (typeof s3_renderAdminPractice!=="undefined") ? s3_renderAdminPractice : window.s3_renderAdminPractice;
   window.s3_renderAppeals = (typeof s3_renderAppeals!=="undefined") ? s3_renderAppeals : window.s3_renderAppeals;

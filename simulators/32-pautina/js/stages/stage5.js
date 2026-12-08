@@ -581,7 +581,7 @@ function s5_renderMonitor(mc){
             ['ФССП API','МЕДЛЕННО','warn','4 821 мс'],['Сервер ЭЦП','ONLINE','ok','12 мс'],
             ['OCR-кластер','ONLINE','ok','<1 мс'],['АИПС Автомобиль','ONLINE','ok','67 мс'],
             ['Центр мониторинга','ONLINE','ok','<1 мс'],['Резервный ЦОД','STANDBY','warn','—'],
-          ].map(([name,status,cls,latency])=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border2);font-size:11.5px;">
+          ].map(([name,status,cls,latency])=>`<div onclick="s5_showSubsystem('${name}')" title="Нажмите — подробное пояснение" style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border2);font-size:11.5px;cursor:pointer;" onmouseover="this.style.background='var(--primary-xs)'" onmouseout="this.style.background=''">
             <div style="display:flex;align-items:center;gap:6px;">
               <div style="width:8px;height:8px;border-radius:50%;background:${cls==='ok'?'var(--success)':cls==='warn'?'var(--warning)':'var(--accent-red)'};${cls==='ok'?'animation:blink 3s infinite':''}"></div>
               <span>${name}</span>
@@ -591,6 +591,7 @@ function s5_renderMonitor(mc){
               <span style="font-weight:700;font-size:10px;color:${cls==='ok'?'var(--success)':cls==='warn'?'var(--accent)':'var(--accent-red)'};">${status}</span>
             </div>
           </div>`).join('')}
+          <div id="subsysInfo" style="margin-top:8px;"></div>
         </div>
       </div>
       <div class="card">
@@ -607,7 +608,9 @@ function s5_renderMonitor(mc){
       <div id="sysLog" style="background:#0D1117;border-radius:0 0 8px 8px;padding:10px 12px;font-family:'Courier New',monospace;font-size:10.5px;color:#7ee787;height:120px;overflow-y:auto;"></div>
     </div>
   </div>`;
-  s5_markQuest(5);
+  /* Шаг «Мониторинг системы» засчитывается не открытием раздела, а нажатием на проблемную
+     подсистему — до этого момента в панели заданий остаётся полное пояснение шага. */
+  const _si=document.getElementById('subsysInfo');if(_si)s5_showSubsystem('ФССП API',false);
   setTimeout(()=>{
     safeChart(document.getElementById('trafficChart'),{type:'line',data:{
       labels:Array.from({length:20},(_,i)=>`-${20-i}с`),
@@ -618,6 +621,34 @@ function s5_renderMonitor(mc){
     },options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{labels:{font:{size:10}}}},scales:{y:{beginAtZero:true,ticks:{font:{size:9}}},x:{ticks:{font:{size:9}}}}}});
     s5_startSysLog();
   },100);
+}
+/* Пояснение по подсистемам мониторинга — раскрывается по клику на строку */
+const S5_SUBSYS=[
+  {n:'ФИС ГИБДД-М',s:'ONLINE',lat:'45 мс',note:'Запросы к базе владельцев обрабатываются штатно.',act:''},
+  {n:'РЭО ГИБДД',s:'ONLINE',lat:'128 мс',note:'Регистрационно-экзаменационный отдел отвечает в норме.',act:''},
+  {n:'Почта России API',s:'ONLINE',lat:'234 мс',note:'Передача заказных писем в Почту России идёт без задержек.',act:''},
+  {n:'ГИС ГМП (платежи)',s:'ONLINE',lat:'89 мс',note:'Приём оплат по ГИС ГМП работает штатно.',act:''},
+  {n:'ФССП API',s:'МЕДЛЕННО',lat:'4 821 мс',note:'Федеральная служба судебных приставов отвечает с задержкой — обмен постановлениями идёт медленнее нормы.',act:'Задержка замедляет передачу просроченных штрафов в ФССП. Проверьте канал связи с сервером ФССП и зафиксируйте инцидент в разделе «Инциденты».'},
+  {n:'Сервер ЭЦП',s:'ONLINE',lat:'12 мс',note:'Служба электронной подписи отвечает штатно.',act:''},
+  {n:'OCR-кластер',s:'ONLINE',lat:'<1 мс',note:'Распознавание госномеров идёт без задержек.',act:''},
+  {n:'АИПС Автомобиль',s:'ONLINE',lat:'67 мс',note:'База транспортных средств отвечает в норме.',act:''},
+  {n:'Центр мониторинга',s:'ONLINE',lat:'<1 мс',note:'Сбор метрик работает штатно.',act:''},
+  {n:'Резервный ЦОД',s:'STANDBY',lat:'—',note:'Резервный центр обработки данных в режиме готовности — переключение произойдёт автоматически при отказе основного.',act:''}
+];
+function s5_showSubsystem(name,mark){
+  const s=S5_SUBSYS.find(x=>x.n===name);if(!s)return;
+  const el=document.getElementById('subsysInfo');if(!el)return;
+  const warn=s.s!=='ONLINE';
+  el.innerHTML=`<div style="background:${warn?'#FFF3E0':'#E8F5E9'};border:1px solid ${warn?'#FFE0B2':'#C8E6C9'};border-radius:7px;padding:9px 11px;font-size:11px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+      <span style="font-weight:700;">${s.n}</span>
+      <span class="sbadge ${warn?'sb-wait':'sb-done'}" style="font-size:9.5px;">${s.s}</span>
+    </div>
+    <div style="color:var(--text2);">${s.note}</div>
+    <div style="color:var(--text3);margin-top:4px;">Задержка ответа: <strong class="mono">${s.lat}</strong></div>
+    ${s.act?`<div style="margin-top:6px;padding:6px 8px;background:#fff;border-radius:5px;color:var(--accent);"><i class="fas fa-exclamation-triangle"></i> <strong>Что делать:</strong> ${s.act}</div>`:''}
+  </div>`;
+  if(mark!==false&&warn)s5_markQuest(5);
 }
 function s5_startSysLog(){
   const log=document.getElementById('sysLog');if(!log)return;
@@ -1252,7 +1283,7 @@ const QSTEPS=[
   {n:3,title:'Работа с отчётами',text:'Откройте раздел <strong>«Отчёты»</strong>. Скачайте любой готовый отчёт, нажав кнопку <i class="fas fa-download"></i>.'},
   {n:4,title:'Тепловая карта',text:'Откройте <strong>«Тепловую карту»</strong>. Определите по карте самое «горячее» время суток для нарушений.'},
   {n:5,title:'KPI операторов',text:'Откройте раздел <strong>«KPI операторов»</strong>. Найдите оператора с наилучшей эффективностью.'},
-  {n:6,title:'Мониторинг системы',text:'Откройте <strong>«Мониторинг системы»</strong>. Найдите подсистему со статусом «МЕДЛЕННО».'},
+  {n:6,title:'Мониторинг системы',text:'Откройте <strong>«Мониторинг системы»</strong> (пункт меню «Мониторинг») и нажмите на подсистему со статусом <strong>«МЕДЛЕННО»</strong> — это <strong>ФССП API</strong>.',hint:'«МЕДЛЕННО» — подсистема отвечает дольше нормы. Здесь это ФССП API (4 821 мс): задержка замедляет передачу просроченных штрафов в ФССП. Клик по строке открывает пояснение.'},
   {n:7,title:'Топология сети',text:'Откройте <strong>«Топологию сети»</strong> и нажмите на блок <strong>«ЦОД ЦАФАП»</strong> для просмотра характеристик.'},
   {n:8,title:'Карта камер',text:'Откройте <strong>«Карту камер»</strong>. Определите количество offline-камер и их адреса.'},
   {n:9,title:'Инциденты',text:'Откройте <strong>«Панель инцидентов»</strong>. Нажмите на критический инцидент (красный) для просмотра деталей.'},
@@ -1386,6 +1417,7 @@ function toast(msg,type='info'){
   window.s5_renderDuplicates = (typeof s5_renderDuplicates!=="undefined") ? s5_renderDuplicates : window.s5_renderDuplicates;
   window.s5_investigateDuplicate = (typeof s5_investigateDuplicate!=="undefined") ? s5_investigateDuplicate : window.s5_investigateDuplicate;
   window.s5_initQuest = (typeof s5_initQuest!=="undefined") ? s5_initQuest : window.s5_initQuest;
+  window.s5_showSubsystem = (typeof s5_showSubsystem!=="undefined") ? s5_showSubsystem : window.s5_showSubsystem;
   window.s5_markQuest = (typeof s5_markQuest!=="undefined") ? s5_markQuest : window.s5_markQuest;
   window.s5_nextQuest = (typeof s5_nextQuest!=="undefined") ? s5_nextQuest : window.s5_nextQuest;
   window.s5_restartQuest = (typeof s5_restartQuest!=="undefined") ? s5_restartQuest : window.s5_restartQuest;
