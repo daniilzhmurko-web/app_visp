@@ -1,0 +1,332 @@
+{
+  "url": "http://127.0.0.1:8765/standalone.html",
+  "startedAt": "2026-12-14T10:23:40",
+  "missions": [
+    {
+      "id": 1,
+      "title": "1. Вход и ориентирование в системе",
+      "expected": 8,
+      "advanced": 8,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 2,
+      "title": "2. Физлица: поиск и просмотр списка",
+      "expected": 7,
+      "advanced": 7,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 3,
+      "title": "3. Карточка физлица: данные, адрес, РОВД",
+      "expected": 17,
+      "advanced": 17,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 4,
+      "title": "4. Проверки, свидетельства и оружие физлица",
+      "expected": 19,
+      "advanced": 19,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 5,
+      "title": "5. Документы физлица",
+      "expected": 17,
+      "advanced": 17,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 6,
+      "title": "6. Архив физлица",
+      "expected": 7,
+      "advanced": 7,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 7,
+      "title": "7. Юрлица: карточка, адреса, РОВД",
+      "expected": 15,
+      "advanced": 15,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 8,
+      "title": "8. Юрлица: сотрудники, командировки, спецсредства, проверки",
+      "expected": 33,
+      "advanced": 33,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 9,
+      "title": "9. Юрлица: документы и лицензия",
+      "expected": 14,
+      "advanced": 14,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 10,
+      "title": "10. Иностранцы",
+      "expected": 16,
+      "advanced": 16,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 11,
+      "title": "11. Частные охранники: обучение, экзамены, свидетельства",
+      "expected": 25,
+      "advanced": 25,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 12,
+      "title": "12. Охранники: документы, удостоверение и сведения",
+      "expected": 16,
+      "advanced": 16,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 13,
+      "title": "13. Бланки: учёт, выдача, приём и списание",
+      "expected": 42,
+      "advanced": 42,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 14,
+      "title": "14. Бланки: снятие с учёта и уничтожение",
+      "expected": 19,
+      "advanced": 19,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 15,
+      "title": "15. Наградное оружие",
+      "expected": 9,
+      "advanced": 9,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 16,
+      "title": "16. Реестры и «Приложения»",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 17,
+      "title": "17. Вкладка «Поиск»: аналитические выборки",
+      "expected": 7,
+      "advanced": 7,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 18,
+      "title": "18. Отчёты и Архив",
+      "expected": 6,
+      "advanced": 6,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 19,
+      "title": "19. Электронная очередь",
+      "expected": 6,
+      "advanced": 6,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 20,
+      "title": "20. Администрирование: аудит и журналы (администратор)",
+      "expected": 9,
+      "advanced": 9,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 21,
+      "title": "21. Комплексная проверка и корректировка сведений о физическом лице",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 22,
+      "title": "22. История учёта физического лица и контроль изменений",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 23,
+      "title": "23. Инвентаризация оружия и проверка учётных соответствий",
+      "expected": 9,
+      "advanced": 9,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 24,
+      "title": "24. Обработка заявления с недостаточным комплектом документов",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 25,
+      "title": "25. Контроль сроков разрешительных документов",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 26,
+      "title": "26. Комплексная проверка юридического лица и разрешительной документации",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 27,
+      "title": "27. Проверка реестра охраняемых объектов",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 28,
+      "title": "28. Проверка деятельности частной охранной организации",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 29,
+      "title": "29. Контроль документов иностранного гражданина",
+      "expected": 9,
+      "advanced": 9,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 30,
+      "title": "30. Проверка документов и квалификационных сведений частного охранника",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 31,
+      "title": "31. Контроль движения бланков строгой отчётности",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 32,
+      "title": "32. Обработка заявок из ЕПГУ и общего реестра",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 33,
+      "title": "33. Управление распределением заявок и контроль исполнения",
+      "expected": 9,
+      "advanced": 9,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 34,
+      "title": "34. Расширенный поиск и выявление ложных совпадений",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 35,
+      "title": "35. Сопоставление отчётных показателей и выявление расхождений",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 36,
+      "title": "36. Комплексная работа с архивом и восстановление учётной истории",
+      "expected": 9,
+      "advanced": 9,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 37,
+      "title": "37. Контроль электронной очереди и анализ качества обслуживания",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 38,
+      "title": "38. Расследование учебного инцидента по журналам аудита",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 39,
+      "title": "39. Управление пользователями, правами доступа и справочниками (АРМ СЦУО/НСИ)",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    },
+    {
+      "id": 40,
+      "title": "40. Комплексная проверка территориального подразделения ЛРР",
+      "expected": 10,
+      "advanced": 10,
+      "autoSkipped": 0,
+      "errors": []
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "completed": true,
+  "finalGlobalStep": null,
+  "trainingErrors": [],
+  "finishedAt": "2026-12-14T10:30:04"
+}

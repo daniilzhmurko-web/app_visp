@@ -1,0 +1,35 @@
+{
+  "url": "http://127.0.0.1:8765/standalone.html",
+  "startedAt": "2026-12-14T10:23:26",
+  "checks": {
+    "recovery": {
+      "passed": true,
+      "beforeReload": "Шаг 2/8. Введите пароль.",
+      "afterReload": "Шаг 2/8. Введите пароль."
+    },
+    "alreadyAuthenticatedEntry": {
+      "passed": true,
+      "penalty": "Штраф: 0",
+      "instruction": "Шаг 5/8. Закройте диалог поиска (✕) — он открывается автоматически и закрывает экран.",
+      "duplicateClickPenalty": false
+    },
+    "quickInputModalLayout": {
+      "passed": true,
+      "height": 387,
+      "bottom": 399,
+      "iconWidth": 16,
+      "cancelVisible": true
+    },
+    "missionReset": {
+      "passed": true,
+      "modelRestored": true,
+      "step": "Шаг 1/10. Откройте «Ввод данных»."
+    },
+    "guardExamNOU": {
+      "passed": true,
+      "nOU": "ЛИДЕР-ПРОФИ",
+      "nextTaskShown": true
+    }
+  },
+  "finishedAt": "2026-12-14T10:23:37"
+}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АИПС «Оружие-МВД» — учебный симулятор</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Шапка -->
+  <header class="hdr" id="hdr">
+    <img class="hdr-emblem" src="assets/emblem-header.png" alt="Эмблема МВД">
+    <div class="hdr-titles">
+      <div class="hdr-title" id="hdrTitle">Министерство внутренних дел России</div>
+      <div class="hdr-sub">Подсистема АИПС «Оружие-МВД» ведомственного сегмента СЦУО</div>
+    </div>
+    <div class="hdr-user" id="hdrUser" hidden>
+      <span class="hdr-username" id="hdrUsername">lrr</span>
+      <button class="btn btn-sm" id="btnLogout">Выход</button>
+    </div>
+  </header>
+
+  <!-- Вкладки -->
+  <nav class="tabs" id="tabs" hidden></nav>
+
+  <!-- Контент -->
+  <main class="content" id="content"></main>
+
+  <!-- Подвал -->
+  <footer class="ftr">(c) Министерство внутренних дел Российской Федерации, <span id="ftrYear"></span></footer>
+</div>
+
+<!-- Скрытый выбор файла фото -->
+<input type="file" id="photoFile" accept="image/*" style="display:none">
+
+<!-- Контейнер модальных окон -->
+<div id="modalRoot"></div>
+<!-- Контейнер всплывающих подсказок/меню -->
+<div id="popRoot"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/data-gen.js"></script>
+<script src="js/app.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/trainer.js"></script>
+<script src="js/missions2.js"></script>
+</body>
+</html>
